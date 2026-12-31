@@ -1,6 +1,8 @@
 local QBCore = exports['qb-core']:GetCoreObject({ 'Functions' })
 local sharedItems = exports['qb-core']:GetShared('Items')
 local SafeCodes = {}
+local OpenedRegisters = {}
+local emptyRegisterTime = 24000
 local cashA = 250 --<<how much minimum you can get from a robbery
 local cashB = 450 --<< how much maximum you can get from a robbery
 
@@ -41,6 +43,9 @@ RegisterNetEvent('qb-storerobbery:server:takeMoney', function(register, isDone)
         return DropPlayer(src, 'Attempted exploit abuse')
     end
     if isDone then
+        local opened = OpenedRegisters[register]
+        if not opened or opened.source ~= src or GetGameTimer() - opened.time < emptyRegisterTime then return end
+        OpenedRegisters[register] = nil
         local bags = math.random(1, 3)
         local info = {
             worth = math.random(cashA, cashB)
@@ -69,12 +74,15 @@ RegisterNetEvent('qb-storerobbery:server:takeMoney', function(register, isDone)
 end)
 
 RegisterNetEvent('qb-storerobbery:server:setRegisterStatus', function(register)
+    local src = source
+    if Config.Registers[register].robbed or #(GetEntityCoords(GetPlayerPed(src)) - Config.Registers[register][1].xyz) > 3.0 then return end
+    OpenedRegisters[register] = { source = src, time = GetGameTimer() }
     Config.Registers[register].robbed = true
     Config.Registers[register].time = Config.resetTime
     TriggerClientEvent('qb-storerobbery:client:setRegisterStatus', -1, register, Config.Registers[register])
 end)
 
-RegisterNetEvent('qb-storerobbery:server:setSafeStatus', function(safe)
+local function setSafeRobbed(safe)
     Config.Safes[safe].robbed = true
     TriggerClientEvent('qb-storerobbery:client:setSafeStatus', -1, safe, true)
 
@@ -82,7 +90,7 @@ RegisterNetEvent('qb-storerobbery:server:setSafeStatus', function(safe)
         Config.Safes[safe].robbed = false
         TriggerClientEvent('qb-storerobbery:client:setSafeStatus', -1, safe, false)
     end)
-end)
+end
 
 RegisterNetEvent('qb-storerobbery:server:SafeReward', function(safe)
     local src = source
@@ -93,6 +101,7 @@ RegisterNetEvent('qb-storerobbery:server:SafeReward', function(safe)
     if #(playerCoords - Config.Safes[safe][1].xyz) > 3.0 or Config.Safes[safe].robbed then
         return DropPlayer(src, 'Attempted exploit abuse')
     end
+    setSafeRobbed(safe)
     local bags = math.random(1, 3)
     local info = {
         worth = math.random(cashA, cashB)
