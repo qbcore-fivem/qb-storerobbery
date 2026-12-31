@@ -315,7 +315,6 @@ RegisterNetEvent('SafeCracker:EndMinigame', function(won)
                 if not Config.Safes[currentSafe].robbed then
                     SetNuiFocus(false, false)
                     TriggerServerEvent('qb-storerobbery:server:SafeReward', currentSafe)
-                    TriggerServerEvent('qb-storerobbery:server:setSafeStatus', currentSafe)
                     currentSafe = 0
                     takeAnim()
                 end
@@ -386,7 +385,6 @@ RegisterNUICallback('TryCombination', function(data, cb)
         if tonumber(data.combination) ~= nil then
             if tonumber(data.combination) == combination then
                 TriggerServerEvent('qb-storerobbery:server:SafeReward', currentSafe)
-                TriggerServerEvent('qb-storerobbery:server:setSafeStatus', currentSafe)
                 SetNuiFocus(false, false)
                 SendNUIMessage({
                     action = 'closeKeypad',
